@@ -18,12 +18,18 @@ export default function HomePage() {
               Multi-Library Management &amp; Financial Intelligence SaaS
             </p>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Link
               href="/login"
               className="px-4 py-2 rounded-xl bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800"
             >
-              Owner / Admin Sign In
+              Unified Sign In / Login
+            </Link>
+            <Link
+              href="/admin"
+              className="px-4 py-2 rounded-xl border border-blue-200 bg-blue-50 text-sm font-semibold text-blue-700 hover:bg-blue-100"
+            >
+              Mobile Admin Console
             </Link>
             <Link
               href="/api/health"

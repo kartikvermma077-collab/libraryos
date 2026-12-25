@@ -11,8 +11,9 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%230F172A%27/%3E%3Cpath d=%27M9 22V10a2 2 0 0 1 2-2h12v14H11a2 2 0 0 0 0 4h12%27 fill=%27none%27 stroke=%27white%27 stroke-width=%272.2%27 stroke-linecap=%27round%27/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
       :root {
         --background: #F8FAFC;
@@ -43,7 +44,7 @@
       margin: 0;
       padding: 0;
       -webkit-font-smoothing: antialiased;
-      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: Inter, "Noto Sans Devanagari", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
     .tabular-nums { font-variant-numeric: tabular-nums; }
     .soft-shadow { box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 16px rgba(15, 23, 42, 0.03); }
@@ -97,7 +98,7 @@
       to { opacity: 1; transform: translateY(0); }
     }
     @media print {
-      #sidebar, #topbar, #demo-banner, #toast-container, .no-print { display: none !important; }
+      #sidebar, #topbar, #demo-banner, #toast-container, #auth-gate, .no-print { display: none !important; }
       body { background: #fff !important; color: #000 !important; }
       #main-content { margin: 0 !important; padding: 0 !important; }
     }
@@ -109,13 +110,177 @@
   <div id="chart-tooltip" class="fixed pointer-events-none z-[100] hidden px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] soft-shadow text-xs max-w-[240px]"></div>
 
   <!-- Toast Stack -->
-  <div id="toast-container" class="fixed bottom-4 right-4 z-[120] flex flex-col gap-2 max-w-sm"></div>
+  <div id="toast-container" class="fixed bottom-4 right-4 z-[140] flex flex-col gap-2 max-w-sm"></div>
+
+  <!-- UNIFIED AUTH GATE (Same Sign In / Login for Super Admin, Owner, Staff Admin & Student) -->
+  <section id="auth-gate" class="hidden min-h-screen flex items-center justify-center p-4 sm:p-6">
+    <div class="card-surface soft-shadow w-full max-w-xl p-5 sm:p-8 space-y-5 fade-in">
+      <!-- Header + Language Switcher -->
+      <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[var(--border)]">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0" style="background:#111827;color:#FFFFFF;">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><path d="M8 7h8"/><path d="M8 11h6"/></svg>
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight truncate">LibraryOS</h1>
+            <p class="text-xs font-medium text-[var(--muted-foreground)] truncate" data-i18n="auth_subtitle">Live Multi-Library SaaS Platform</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <div class="inline-flex rounded-xl bg-[var(--secondary)] p-1 border border-[var(--border)]" role="group" aria-label="Language switcher">
+            <button type="button" data-lang="en" onclick="setAuthLang('en')" class="auth-lang-btn px-2.5 py-1 rounded-lg text-xs font-bold transition">EN</button>
+            <button type="button" data-lang="hi" onclick="setAuthLang('hi')" class="auth-lang-btn px-2.5 py-1 rounded-lg text-xs font-bold transition">हिं</button>
+            <button type="button" data-lang="hinglish" onclick="setAuthLang('hinglish')" class="auth-lang-btn px-2.5 py-1 rounded-lg text-xs font-bold transition">Hinglish</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cloud Status + Mobile Admin Quick Access Strip -->
+      <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--background)] px-3.5 py-2.5 text-xs">
+        <button type="button" onclick="openCloudSetupModal()" class="inline-flex items-center gap-2 font-semibold hover:underline text-left">
+          <span id="auth-cloud-dot" class="w-2 h-2 rounded-full shrink-0" style="background:#EA580C;"></span>
+          <span id="auth-cloud-label">Local Mode · Connect Live Cloud</span>
+        </button>
+        <button type="button" onclick="openSuperAdminPrompt()" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border tone-blue font-semibold">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+          <span data-i18n="admin_access_btn">Admin Console</span>
+        </button>
+      </div>
+
+      <!-- Unified Auth Tabs -->
+      <div class="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-[var(--secondary)] border border-[var(--border)]" role="tablist">
+        <button id="auth-tab-signin" type="button" onclick="setAuthTab('signin')" class="py-2 rounded-xl text-xs font-bold transition" data-i18n="signin_tab">Sign In / Login</button>
+        <button id="auth-tab-signup" type="button" onclick="setAuthTab('signup')" class="py-2 rounded-xl text-xs font-bold transition" data-i18n="signup_tab">Owner Sign Up</button>
+        <button id="auth-tab-student" type="button" onclick="setAuthTab('student')" class="py-2 rounded-xl text-xs font-bold transition" data-i18n="student_tab">Student Portal</button>
+      </div>
+
+      <div id="auth-error-box" role="alert" class="hidden rounded-xl border border-red-300 bg-red-500/10 px-3.5 py-2.5 text-xs font-semibold" style="color:#DC2626;"></div>
+
+      <!-- UNIFIED SIGN IN / LOGIN FORM (Works for Super Admin, Owner, Staff Admin & Student) -->
+      <form id="auth-signin-form" onsubmit="handleUnifiedSignIn(event)" class="space-y-4">
+        <div>
+          <label for="signin-id" class="block text-xs font-semibold mb-1.5" data-i18n="login_id_label">Mobile Number, Email, or Admin ID</label>
+          <input id="signin-id" type="text" required autocomplete="username" placeholder="9876543210, owner@library.in, or admin"
+            class="w-full rounded-xl border border-[var(--border)] bg-[var(--background)] px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30" />
+        </div>
+        <div>
+          <label for="signin-password" class="block text-xs font-semibold mb-1.5" data-i18n="password_label">Password / Control Key</label>
+          <div class="relative">
+            <input id="signin-password" type="password" required autocomplete="current-password" placeholder="••••••••"
+              class="w-full rounded-xl border border-[var(--border)] bg-[var(--background)] pl-3.5 pr-16 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30" />
+            <button type="button" onclick="toggleInputVisibility('signin-password', this)"
+              class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-semibold px-2 py-1 rounded-lg text-[var(--muted-foreground)] hover:bg-[var(--secondary)]">
+              Show
+            </button>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <label class="flex items-center gap-2 text-[var(--muted-foreground)] cursor-pointer">
+            <input id="signin-remember" type="checkbox" checked class="accent-blue-600 rounded" />
+            <span data-i18n="stay_signed_in">Keep me signed in on this mobile/device</span>
+          </label>
+        </div>
+        <button id="signin-submit-btn" type="submit" class="w-full py-3 rounded-xl text-sm font-bold transition hover:opacity-95" style="background:#2563EB;color:#FFFFFF;" data-i18n="signin_btn">
+          Sign In / Login
+        </button>
+        <p class="text-[11px] text-[var(--muted-foreground)] leading-relaxed" data-i18n="unified_hint">
+          One unified login for Library Owners, Staff Admins, Super Admin, and Students.
+        </p>
+      </form>
+
+      <!-- OWNER SIGN UP FORM -->
+      <form id="auth-signup-form" onsubmit="handleOwnerSignUp(event)" class="space-y-3.5 hidden">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="signup-lib" class="block text-xs font-semibold mb-1" data-i18n="library_name_label">Library Name</label>
+            <input id="signup-lib" type="text" required placeholder="e.g. Udaan Study Hub"
+              class="w-full rounded-xl border border-[var(--border)] bg-[var(--background)] px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30" />
+          </div>
+          <div>
+            <label for="signup-owner" class="block text-xs font-semibold mb-1" data-i18n="owner_name_label">Owner Name</label>
+            <input id="signup-owner" type="text" required placeholder="e.g. Vikram Singh"
+              class="w-full rounded-xl border border-[var(--border)] bg-[var(--background)] px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="signup-id" class="block text-xs font-semibold mb-1" data-i18n="login_id_label">Mobile Number or Email</label>
+            <input id="signup-id" type="text" required autocomplete="username" placeholder="9876543210"
+              class="w-full rounded-xl border border-[var(--border)] bg-[var(--background)] px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30" />
+          </div>
+          <div>
+            <label for="signup-seats" class="block text-xs font-semibold mb-1" data-i18n="seats_label">Total Seats (1-500)</label>
+            <input id="signup-seats" type="number" min="2" max="500" value="50" required
+              class="w-full rounded-xl border border-[var(--border)] bg-[var(--background)] px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30" />
+          </div>
+        </div>
+        <div>
+          <label for="signup-city" class="block text-xs font-semibold mb-1" data-i18n="city_label">City / Full Address</label>
+          <input id="signup-city" type="text" required placeholder="e.g. Khekra, Baghpat, UP"
+            class="w-full rounded-xl border border-[var(--border)] bg-[var(--background)] px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30" />
+        </div>
+        <div>
+          <label for="signup-password" class="block text-xs font-semibold mb-1" data-i18n="password_label">Create Password (min 6 chars)</label>
+          <div class="relative">
+            <input id="signup-password" type="password" minlength="6" required autocomplete="new-password" placeholder="Create strong password"
+              class="w-full rounded-xl border border-[var(--border)] bg-[var(--background)] pl-3.5 pr-16 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30" />
+            <button type="button" onclick="toggleInputVisibility('signup-password', this)"
+              class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-semibold px-2 py-1 rounded-lg text-[var(--muted-foreground)] hover:bg-[var(--secondary)]">
+              Show
+            </button>
+          </div>
+        </div>
+        <button id="signup-submit-btn" type="submit" class="w-full py-3 rounded-xl text-sm font-bold transition hover:opacity-95" style="background:#16A34A;color:#FFFFFF;" data-i18n="signup_btn">
+          Submit for Admin Approval
+        </button>
+      </form>
+
+      <!-- STUDENT PORTAL LOGIN FORM -->
+      <form id="auth-student-form" onsubmit="handleStudentPortalLogin(event)" class="space-y-3.5 hidden">
+        <div>
+          <label for="stu-lib-select" class="block text-xs font-semibold mb-1" data-i18n="select_library">Select Library</label>
+          <select id="stu-lib-select" required class="w-full rounded-xl border border-[var(--border)] bg-[var(--background)] px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30"></select>
+        </div>
+        <div>
+          <label for="stu-phone-input" class="block text-xs font-semibold mb-1" data-i18n="stu_wa_label">Registered Mobile / WhatsApp (10 digits)</label>
+          <input id="stu-phone-input" type="tel" inputmode="numeric" maxlength="10" pattern="\d{10}" required placeholder="9876543210"
+            class="w-full rounded-xl border border-[var(--border)] bg-[var(--background)] px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30" />
+        </div>
+        <button type="submit" class="w-full py-3 rounded-xl text-sm font-bold transition hover:opacity-95" style="background:#2563EB;color:#FFFFFF;" data-i18n="open_student_portal">
+          Open Student Portal
+        </button>
+      </form>
+
+      <!-- Bottom Quick Demo + Security Note -->
+      <div class="pt-3 border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--muted-foreground)]">
+        <span data-i18n="security_note">Salted SHA-256 auth • Live Supabase sync ready</span>
+        <button type="button" onclick="enterDemoMode()" class="font-bold hover:underline" style="color:#2563EB;" data-i18n="demo_btn">
+          Explore Interactive Demo →
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- STUDENT PORTAL SHELL (Shown when a Student signs in) -->
+  <section id="student-portal-shell" class="hidden min-h-screen p-4 sm:p-6 max-w-3xl mx-auto space-y-4 fade-in">
+    <header class="card-surface soft-shadow p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <div class="text-xs font-semibold uppercase tracking-wide text-[var(--muted-foreground)]" id="sp-lib-name">Library</div>
+        <h2 class="text-lg font-bold" id="sp-student-name">Student Portal</h2>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="syncLiveTenantNow()" class="subtle-btn px-3 py-1.5 rounded-xl text-xs font-semibold">Refresh</button>
+        <button onclick="signOutSession()" class="px-3.5 py-1.5 rounded-xl text-xs font-bold" style="background:#111827;color:#FFFFFF;">Sign Out</button>
+      </div>
+    </header>
+    <div id="student-portal-body" class="space-y-4"></div>
+  </section>
 
   <!-- Mobile Sidebar Backdrop -->
   <div id="sidebar-backdrop" class="fixed inset-0 bg-black/30 backdrop-blur-[1px] z-40 hidden lg:hidden" onclick="toggleMobileSidebar(false)"></div>
 
   <!-- App Shell -->
-  <div class="flex min-h-screen w-full min-w-0">
+  <div id="app-shell" class="flex min-h-screen w-full min-w-0">
 
     <!-- Left Navigation Sidebar -->
     <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-50 h-screen w-[256px] shrink-0 bg-[var(--sidebar,var(--card))] border-r border-[var(--border)] flex flex-col transition-transform duration-200 -translate-x-full lg:translate-x-0">
@@ -144,15 +309,19 @@
       <!-- Nav Items -->
       <nav id="sidebar-nav" class="flex-1 overflow-y-auto scroll-thin px-3 py-3 space-y-1"></nav>
 
-      <!-- Active User Card & Quick Role Toggle -->
+      <!-- Active User Card & Mobile Admin / Sign Out Controls -->
       <div class="p-3 border-t border-[var(--border)] space-y-2">
+        <button onclick="openSuperAdminPrompt()" class="w-full py-2 px-3 rounded-xl border tone-blue text-xs font-semibold flex items-center justify-center gap-1.5 hover:opacity-90">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+          <span>Super Admin Console</span>
+        </button>
         <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-2.5 flex items-center gap-2.5">
           <div id="user-avatar" class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0" style="background:rgba(37,99,235,0.14);color:#2563EB;">AM</div>
           <div class="min-w-0 flex-1">
             <div id="user-name-label" class="text-xs font-semibold truncate">Arjun Mehta</div>
             <div id="user-role-badge" class="text-xs text-[var(--muted-foreground)] truncate">Owner · Full Access</div>
           </div>
-          <button onclick="openAuthModal()" title="Switch account / role preview" class="p-1.5 rounded-lg hover:bg-[var(--secondary)] text-[var(--muted-foreground)]" aria-label="Switch user">
+          <button onclick="signOutSession()" title="Sign Out / Switch Account" class="p-1.5 rounded-lg hover:bg-[var(--secondary)] text-[var(--muted-foreground)]" aria-label="Sign out">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
           </button>
         </div>
@@ -162,16 +331,20 @@
     <!-- Main Area -->
     <div class="flex-1 flex flex-col min-w-0">
 
-      <!-- Demo Mode Strip -->
+      <!-- Live Cloud / Demo Mode Strip -->
       <div id="demo-banner" class="no-print px-4 lg:px-7 py-1.5 border-b border-[var(--border)] bg-[var(--content,var(--card))] flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted-foreground)]">
         <div class="flex items-center gap-2 min-w-0">
-          <span class="inline-block w-2 h-2 rounded-full shrink-0" style="background:#16A34A;"></span>
-          <span class="truncate">Live Interactive Demo (Sample Data · IST / INR) — <a href="https://github.com/kartikvermma077-collab/libraryos" target="_blank" rel="noopener noreferrer" class="underline font-medium" style="color:#2563EB;">View Next.js + Supabase Source on GitHub</a></span>
+          <span id="top-cloud-dot" class="inline-block w-2 h-2 rounded-full shrink-0" style="background:#16A34A;"></span>
+          <span id="top-cloud-status" class="truncate">Live Interactive Workspace (IST / INR)</span>
         </div>
-        <div class="flex items-center gap-2 shrink-0">
+        <div class="flex items-center gap-2 shrink-0 flex-wrap">
+          <button onclick="openCloudSetupModal()" class="font-medium hover:underline" style="color:#2563EB;">Cloud Sync</button>
+          <span class="opacity-40">|</span>
+          <button onclick="openSuperAdminPrompt()" class="font-medium hover:underline" style="color:#2563EB;">Admin Console</button>
+          <span class="opacity-40">|</span>
           <button onclick="openAuthModal()" class="font-medium hover:underline" style="color:#2563EB;">Switch Role (<span id="banner-role">Owner</span>)</button>
           <span class="opacity-40">|</span>
-          <button onclick="resetDemoData()" class="hover:underline">Reset Sample Data</button>
+          <button onclick="signOutSession()" class="hover:underline">Sign In / Out</button>
         </div>
       </div>
 
@@ -201,12 +374,12 @@
           </select>
 
           <!-- Theme Toggle -->
-                    <button id="theme-toggle-btn" onclick="toggleTheme()" class="p-2 rounded-xl border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)]" aria-label="Toggle color theme" title="Toggle Light / Dark mode">
-                      <svg id="theme-icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
-                      <svg id="theme-icon-sun" class="hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
-                    </button>
-          
-                    <!-- Notifications Bell -->
+          <button id="theme-toggle-btn" onclick="toggleTheme()" class="p-2 rounded-xl border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)]" aria-label="Toggle color theme" title="Toggle Light / Dark mode">
+            <svg id="theme-icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+            <svg id="theme-icon-sun" class="hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+          </button>
+
+          <!-- Notifications Bell -->
           <button onclick="openNotificationsModal()" class="relative p-2 rounded-xl border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)]" aria-label="Notifications">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
             <span id="notif-dot" class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full" style="background:#DC2626;"></span>
@@ -250,6 +423,39 @@
         </button>
       </div>
       <div id="modal-body" class="p-5 overflow-y-auto scroll-thin space-y-4 text-sm"></div>
+    </div>
+  </div>
+
+  <!-- MOBILE-FIRST SUPER ADMIN CONSOLE MODAL -->
+  <div id="super-admin-modal" class="fixed inset-0 bg-black/55 backdrop-blur-sm z-[110] hidden items-center justify-center p-2 sm:p-4" onclick="if(event.target===this) closeSuperAdminModal()">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl soft-shadow w-full max-w-5xl max-h-[94vh] flex flex-col overflow-hidden fade-in">
+      <div class="px-4 sm:px-6 py-3.5 border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="w-8 h-8 rounded-xl flex items-center justify-center tone-blue shrink-0">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+          </span>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <h3 class="text-sm sm:text-base font-bold truncate">Mobile Super Admin Console</h3>
+              <span id="sa-pending-badge" class="px-2 py-0.5 rounded-full text-[11px] font-bold border tone-orange">0 Pending</span>
+            </div>
+            <p class="text-[11px] text-[var(--muted-foreground)] truncate" id="sa-sync-subtitle">Manage all libraries, approvals, mobile access &amp; remove anybody</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="refreshSuperAdminData()" class="subtle-btn px-3 py-1.5 rounded-xl text-xs font-semibold">Sync</button>
+          <button type="button" onclick="closeSuperAdminModal()" class="px-3 py-1.5 rounded-xl text-xs font-semibold" style="background:#111827;color:#FFFFFF;">Close</button>
+        </div>
+      </div>
+
+      <!-- Mobile-friendly Console Tabs -->
+      <div class="px-4 sm:px-6 pt-3 pb-2 border-b border-[var(--border)] flex gap-1.5 overflow-x-auto scroll-thin text-xs">
+        <button type="button" onclick="setSuperAdminTab('libraries')" id="sa-tab-libraries" class="sa-tab px-3 py-1.5 rounded-xl font-semibold whitespace-nowrap">Libraries &amp; Approvals</button>
+        <button type="button" onclick="setSuperAdminTab('people')" id="sa-tab-people" class="sa-tab px-3 py-1.5 rounded-xl font-semibold whitespace-nowrap">All People (Remove Anybody)</button>
+        <button type="button" onclick="setSuperAdminTab('cloud')" id="sa-tab-cloud" class="sa-tab px-3 py-1.5 rounded-xl font-semibold whitespace-nowrap">Live Cloud &amp; Security</button>
+      </div>
+
+      <div id="super-admin-body" class="p-4 sm:p-6 overflow-y-auto scroll-thin space-y-4 text-xs flex-1"></div>
     </div>
   </div>
 
@@ -1879,7 +2085,8 @@ function renderMembers() {
               </td>
               <td class="px-4 py-3 text-right whitespace-nowrap">
                 <button onclick="openMemberProfile('${m.id}')" class="subtle-btn px-2.5 py-1 rounded-lg text-[11px] font-medium">Profile</button>
-                ${can('canManageMembers') ? `<button onclick="openRenewModal('${m.id}')" class="ml-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border tone-green">Renew</button>` : ''}
+                ${can('canManageMembers') ? `<button onclick="openRenewModal('${m.id}')" class="ml-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border tone-green">Renew</button>
+                <button onclick="confirmRemoveMember('${m.id}')" class="ml-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border tone-red">Remove</button>` : ''}
               </td>
             </tr>`).join('') || `<tr><td colspan="6" class="px-4 py-10 text-center text-[var(--muted-foreground)]">No members found matching your filters.</td></tr>`}
           </tbody>
@@ -1994,6 +2201,42 @@ function submitMember(e, editId) {
   closeModal(); showToast(`Registered ${mem.name}${recordPay ? ' & recorded income.' : '.'}`); render();
 }
 
+function confirmRemoveMember(memId) {
+  const m = state.members.find(x => x.id === memId);
+  if (!m) return;
+  openModal('Remove Member', `<div class="space-y-4 text-xs">
+    <p>Permanently remove <b>${esc(m.name)}</b> (${esc(m.id)}${m.seatNo ? `, Seat ${esc(m.seatNo)}` : ''})? Their seat will become available.</p>
+    <div class="flex gap-2 justify-end">
+      <button type="button" onclick="closeModal()" class="subtle-btn px-4 py-2 rounded-xl font-medium">Cancel</button>
+      <button type="button" onclick="removeMemberById('${m.id}')" class="px-4 py-2 rounded-xl font-semibold" style="background:#DC2626;color:#FFFFFF;">Yes, Remove</button>
+    </div>
+  </div>`);
+}
+
+function removeMemberById(memId) {
+  const idx = state.members.findIndex(x => x.id === memId);
+  if (idx === -1) return;
+  const m = state.members[idx];
+  state.members.splice(idx, 1);
+  state.seats.forEach(s => {
+    if (s.memberId === memId) {
+      s.status = 'available';
+      s.memberId = null;
+    }
+  });
+  state.seatBookings.forEach(b => {
+    if (b.memberId === memId && b.status === 'Active') {
+      b.status = 'Released';
+      b.endDate = TODAY_ISO;
+      b.note = 'Member removed';
+    }
+  });
+  logAudit('MEMBER_REMOVE', `Removed member ${m.name} (${m.id})`);
+  closeDrawer(); closeModal();
+  showToast(`Removed ${m.name} and released seat.`);
+  render();
+}
+
 function openMemberProfile(memId) {
   const m = state.members.find(x => x.id === memId);
   if (!m) return;
@@ -2009,9 +2252,10 @@ function openMemberProfile(memId) {
       <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">Joined</span><b>${fmtDateIN(m.joinDate)}</b></div>
       <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">Expiry</span><b>${fmtDateIN(m.expiryDate)}</b></div>
       <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">Due Amount</span><b class="tabular-nums" style="color:${m.dueAmount > 0 ? '#EA580C' : '#16A34A'};">${fmtINR(m.dueAmount)}</b></div>
-      ${can('canManageMembers') ? `<div class="grid grid-cols-2 gap-2 pt-3 border-t border-[var(--border)]">
-        <button onclick="closeDrawer();openMemberModal('${m.id}')" class="subtle-btn py-2 rounded-xl font-medium">Edit Profile</button>
-        <button onclick="closeDrawer();openRenewModal('${m.id}')" class="py-2 rounded-xl font-semibold border tone-green">Renew Plan</button>
+      ${can('canManageMembers') ? `<div class="grid grid-cols-3 gap-2 pt-3 border-t border-[var(--border)]">
+        <button onclick="closeDrawer();openMemberModal('${m.id}')" class="subtle-btn py-2 rounded-xl font-medium">Edit</button>
+        <button onclick="closeDrawer();openRenewModal('${m.id}')" class="py-2 rounded-xl font-semibold border tone-green">Renew</button>
+        <button onclick="confirmRemoveMember('${m.id}')" class="py-2 rounded-xl font-semibold border tone-red">Remove</button>
       </div>` : ''}
     </div>
     <div>
@@ -2819,14 +3063,18 @@ function renderAdmins() {
             <th class="px-4 py-3 font-semibold">User</th>
             <th class="px-4 py-3 font-semibold">Role / Scope</th>
             ${perms.map(([, lbl]) => `<th class="px-2 py-3 font-semibold text-center">${lbl}</th>`).join('')}
+            <th class="px-4 py-3 font-semibold text-right">Actions</th>
           </tr></thead>
           <tbody>
             ${state.users.map(u => `<tr class="border-b border-[var(--border)] last:border-0">
-              <td class="px-4 py-3"><div class="font-semibold">${esc(u.name)}</div><div class="text-[11px] text-[var(--muted-foreground)]">${esc(u.email)}</div></td>
+              <td class="px-4 py-3"><div class="font-semibold">${esc(u.name)}</div><div class="text-[11px] text-[var(--muted-foreground)]">${esc(u.email)}${u.phone ? ' · ' + esc(u.phone) : ''}</div></td>
               <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full text-[11px] font-semibold border ${u.role === 'owner' ? 'tone-blue' : 'tone-orange'}">${u.role}</span><div class="text-[11px] text-[var(--muted-foreground)] mt-0.5">${u.branchScope}</div></td>
               ${perms.map(([k]) => `<td class="px-2 py-3 text-center">
                 <input type="checkbox" ${u.role === 'owner' ? 'checked disabled' : (u.permissions[k] ? 'checked' : '')} onchange="toggleAdminPerm('${u.id}','${k}',this.checked)" class="accent-blue-600 cursor-pointer"/>
               </td>`).join('')}
+              <td class="px-4 py-3 text-right whitespace-nowrap">
+                ${u.role === 'owner' ? '<span class="text-[11px] text-[var(--muted-foreground)]">Primary</span>' : `<button onclick="removeStaffAdmin('${u.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border tone-red">Remove</button>`}
+              </td>
             </tr>`).join('')}
           </tbody>
         </table>
@@ -2862,26 +3110,48 @@ function toggleAdminPerm(userId, perm, val) {
   showToast(`Updated ${u.name}: ${perm} → ${val ? 'Allowed' : 'Restricted'}`);
 }
 
+function removeStaffAdmin(userId) {
+  const idx = state.users.findIndex(x => x.id === userId);
+  if (idx === -1) return;
+  const u = state.users[idx];
+  if (u.role === 'owner') { showToast('Primary Owner cannot be removed here.', 'error'); return; }
+  state.users.splice(idx, 1);
+  if (state.activeUserId === userId) state.activeUserId = state.users[0]?.id || 'USR-OWN';
+  logAudit('ADMIN_REMOVE', `Removed staff admin ${u.name} (${u.email})`);
+  showToast(`Removed admin ${u.name}.`);
+  render();
+}
+
 function openAddAdminModal() {
   openModal('Add Library Admin', `<form onsubmit="submitAddAdmin(event)" class="space-y-3 text-xs">
     <div><label class="block font-medium mb-1">Full Name *</label><input id="adm-name" required class="w-full rounded-xl border border-[var(--border)] bg-[var(--background)] px-3 py-2"/></div>
-    <div><label class="block font-medium mb-1">Email *</label><input id="adm-email" type="email" required class="w-full rounded-xl border border-[var(--border)] bg-[var(--background)] px-3 py-2"/></div>
-    <div><label class="block font-medium mb-1">Branch Scope</label><select id="adm-branch" class="w-full rounded-xl border border-[var(--border)] bg-[var(--background)] px-3 py-2"><option value="ALL">All Branches</option>${state.branches.map(b => `<option value="${b.id}">${esc(b.name)}</option>`).join('')}</select></div>
-    <p class="text-[11px] text-[var(--muted-foreground)]">Note: In production, Supabase Auth sends a secure magic-link invite rather than storing plaintext passwords.</p>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div><label class="block font-medium mb-1">Email *</label><input id="adm-email" type="email" required class="w-full rounded-xl border border-[var(--border)] bg-[var(--background)] px-3 py-2"/></div>
+      <div><label class="block font-medium mb-1">Mobile Number</label><input id="adm-phone" type="tel" placeholder="9876543210" class="w-full rounded-xl border border-[var(--border)] bg-[var(--background)] px-3 py-2"/></div>
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div><label class="block font-medium mb-1">Branch Scope</label><select id="adm-branch" class="w-full rounded-xl border border-[var(--border)] bg-[var(--background)] px-3 py-2"><option value="ALL">All Branches</option>${state.branches.map(b => `<option value="${b.id}">${esc(b.name)}</option>`).join('')}</select></div>
+      <div><label class="block font-medium mb-1">Mobile Sign-In Passcode *</label><input id="adm-pass" type="text" minlength="4" value="123456" required class="w-full rounded-xl border border-[var(--border)] bg-[var(--background)] px-3 py-2"/></div>
+    </div>
+    <p class="text-[11px] text-[var(--muted-foreground)]">This Admin can sign in from any mobile using the unified Sign In screen with their email/mobile &amp; passcode.</p>
     <button type="submit" class="w-full py-2 rounded-xl font-semibold" style="background:#111827;color:#FFFFFF;">Create Admin Profile</button>
   </form>`);
 }
-function submitAddAdmin(e) {
+async function submitAddAdmin(e) {
   e.preventDefault();
   const name = document.getElementById('adm-name').value.trim();
+  const email = document.getElementById('adm-email').value.trim().toLowerCase();
+  const phone = (document.getElementById('adm-phone')?.value || '').trim();
+  const pass = (document.getElementById('adm-pass')?.value || '123456').trim();
   const initials = name.split(' ').map(s => s[0]).join('').slice(0, 2).toUpperCase();
+  const passwordHash = await sha256Safe(pass);
   state.users.push({
-    id: uid('USR'), name, initials, email: document.getElementById('adm-email').value.trim(), role: 'admin', active: true,
+    id: uid('USR'), name, initials, email, phone, passcode: pass, passwordHash, role: 'admin', active: true,
     branchScope: document.getElementById('adm-branch').value,
     permissions: { canViewFinancials: false, canEditTransactions: false, canReverseTransactions: false, canManageSeats: true, canManageMembers: true, canExportReports: true, canManageSettings: false }
   });
   logAudit('ADMIN_INVITE', `Added admin profile ${name}`);
-  closeModal(); showToast(`Admin ${name} added with least-privilege defaults.`); render();
+  closeModal(); showToast(`Admin ${name} added and ready to sign in.`); render();
 }
 
 /* ==========================================================================
@@ -3050,7 +3320,7 @@ function resetDemoData() {
 }
 
 /* ==========================================================================
-   Main Render Loop
+   Main Render Loop & Live Cloud Persistence
    ========================================================================== */
 function render() {
   const active = document.activeElement;
@@ -3084,27 +3354,1226 @@ function render() {
       }
     }
   }
+  schedulePersistWorkspace();
 }
 
 function applyTheme(t) {
-  if (t === "dark") document.documentElement.setAttribute("data-theme", "dark");
-  else document.documentElement.removeAttribute("data-theme");
-  const moon = document.getElementById("theme-icon-moon");
-  const sun = document.getElementById("theme-icon-sun");
+  if (typeof document === 'undefined' || !document.documentElement) return;
+  if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+  else document.documentElement.removeAttribute('data-theme');
+  const moon = document.getElementById('theme-icon-moon');
+  const sun = document.getElementById('theme-icon-sun');
   if (moon && sun) {
-    moon.classList.toggle("hidden", t === "dark");
-    sun.classList.toggle("hidden", t !== "dark");
+    moon.classList.toggle('hidden', t === 'dark');
+    sun.classList.toggle('hidden', t !== 'dark');
   }
-  try { localStorage.setItem("libraryos-theme", t); } catch (_) {}
+  try { localStorage.setItem('libraryos-theme', t); } catch (_) {}
 }
 function toggleTheme() {
-  const isDark = document.documentElement.getAttribute("data-theme") === "dark";
-  applyTheme(isDark ? "light" : "dark");
+  if (typeof document === 'undefined' || !document.documentElement) return;
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  applyTheme(isDark ? 'light' : 'dark');
 }
-try { const saved = localStorage.getItem("libraryos-theme"); if (saved === "dark") applyTheme("dark"); } catch (_) {}
+try {
+  if (typeof localStorage !== 'undefined') {
+    const saved = localStorage.getItem('libraryos-theme');
+    if (saved === 'dark') applyTheme('dark');
+  }
+} catch (_) {}
 
-// Initial boot
+/* ==========================================================================
+   Unified Auth (Same Sign In / Login), Live Supabase Sync & Mobile Super Admin
+   ========================================================================== */
+const CLOUD_CFG_KEY = 'libraryos_cloud_config_v1';
+const LOCAL_REG_KEY = 'libraryos_auth_registry_v1';
+const LOCAL_SESSION_KEY = 'libraryos_session_v1';
+const LOCAL_ADMIN_CFG_KEY = 'libraryos_admin_cfg_v1';
+const LOCAL_LANG_KEY = 'libraryos_lang_v1';
+// Default SHA-256 hash for initial '123456' control key (can be changed in Mobile Super Admin Console)
+const DEFAULT_SA_HASH = '8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92';
+
+const AUTH_I18N = {
+  en: {
+    auth_subtitle: 'Live Multi-Library SaaS Platform',
+    admin_access_btn: 'Admin Console',
+    signin_tab: 'Sign In / Login',
+    signup_tab: 'Owner Sign Up',
+    student_tab: 'Student Portal',
+    login_id_label: 'Mobile Number, Email, or Admin ID',
+    password_label: 'Password / Control Key',
+    stay_signed_in: 'Keep me signed in on this mobile/device',
+    signin_btn: 'Sign In / Login',
+    unified_hint: 'One unified login for Library Owners, Staff Admins, Super Admin, and Students.',
+    library_name_label: 'Library Name',
+    owner_name_label: 'Owner Name',
+    seats_label: 'Total Seats (1-500)',
+    city_label: 'City / Full Address',
+    signup_btn: 'Submit for Admin Approval',
+    select_library: 'Select Library',
+    stu_wa_label: 'Registered Mobile / WhatsApp (10 digits)',
+    open_student_portal: 'Open Student Portal',
+    security_note: 'Salted SHA-256 auth • Live Supabase sync ready',
+    demo_btn: 'Explore Interactive Demo →'
+  },
+  hi: {
+    auth_subtitle: 'लाइव मल्टी-लाइब्रेरी सास प्लेटफ़ॉर्म',
+    admin_access_btn: 'एडमिन कंसोल',
+    signin_tab: 'साइन इन / लॉगिन',
+    signup_tab: 'नया खाता बनाएं',
+    student_tab: 'छात्र पोर्टल',
+    login_id_label: 'मोबाइल नंबर, ईमेल या एडमिन आईडी',
+    password_label: 'पासवर्ड / कंट्रोल की',
+    stay_signed_in: 'इस मोबाइल/डिवाइस पर लॉगिन रखें',
+    signin_btn: 'साइन इन / लॉगिन करें',
+    unified_hint: 'लाइब्रेरी ओनर, स्टाफ एडमिन, सुपर एडमिन और छात्रों के लिए एक ही लॉगिन विकल्प।',
+    library_name_label: 'लाइब्रेरी का नाम',
+    owner_name_label: 'संचालक का नाम',
+    seats_label: 'कुल सीटें (1-500)',
+    city_label: 'शहर / पूरा पता',
+    signup_btn: 'एडमिन स्वीकृति के लिए भेजें',
+    select_library: 'लाइब्रेरी चुनें',
+    stu_wa_label: 'पंजीकृत मोबाइल / व्हाट्सएप नंबर (10 अंक)',
+    open_student_portal: 'छात्र पोर्टल खोलें',
+    security_note: 'सॉल्टेड SHA-256 सुरक्षा • लाइव क्लाउड सिंक',
+    demo_btn: 'इंटरएक्टिव डेमो देखें →'
+  },
+  hinglish: {
+    auth_subtitle: 'Live Multi-Library SaaS Platform',
+    admin_access_btn: 'Admin Console',
+    signin_tab: 'Sign In / Login',
+    signup_tab: 'Owner Sign Up',
+    student_tab: 'Student Portal',
+    login_id_label: 'Mobile Number, Email ya Admin ID',
+    password_label: 'Password / Control Key',
+    stay_signed_in: 'Is mobile/device par signed in rakho',
+    signin_btn: 'Sign In / Login Karo',
+    unified_hint: 'Owner, Staff Admin, Super Admin aur Student sabke liye ek hi Sign In / Login option.',
+    library_name_label: 'Library Ka Naam',
+    owner_name_label: 'Owner Ka Naam',
+    seats_label: 'Total Seats (1-500)',
+    city_label: 'City / Poora Address',
+    signup_btn: 'Admin Approval Ke Liye Bhejo',
+    select_library: 'Library Select Karo',
+    stu_wa_label: 'Registered Mobile / WhatsApp (10 digits)',
+    open_student_portal: 'Student Portal Kholo',
+    security_note: 'Salted SHA-256 auth • Live Supabase sync ready',
+    demo_btn: 'Interactive Demo Dekho →'
+  }
+};
+
+let authLang = 'en';
+let currentAuthTab = 'signin';
+let activeCloudSession = null;
+let superAdminKeyHash = null;
+let superAdminTenantsCache = [];
+let superAdminTab = 'libraries';
+let persistTimer = null;
+let supaClientCache = null;
+let supaClientSignature = '';
+
+function safeStoreGet(storage, key, fallback = null) {
+  try { return storage ? storage.getItem(key) : fallback; } catch (_) { return fallback; }
+}
+function safeStoreSet(storage, key, val) {
+  try { if (storage) storage.setItem(key, val); } catch (_) {}
+}
+function safeStoreRemove(storage, key) {
+  try { if (storage) storage.removeItem(key); } catch (_) {}
+}
+
+function getCloudConfig() {
+  try {
+    if (typeof window !== 'undefined' && window.LIBRARYOS_CLOUD_CONFIG?.url && window.LIBRARYOS_CLOUD_CONFIG?.anonKey) {
+      return window.LIBRARYOS_CLOUD_CONFIG;
+    }
+    const raw = safeStoreGet(typeof localStorage !== 'undefined' ? localStorage : null, CLOUD_CFG_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed?.url && parsed?.anonKey) return parsed;
+    }
+  } catch (_) {}
+  return null;
+}
+
+function saveCloudConfig(url, anonKey) {
+  const cleanUrl = String(url || '').trim().replace(/\/+$/, '');
+  const cleanKey = String(anonKey || '').trim();
+  if (!cleanUrl || !cleanKey) {
+    safeStoreRemove(typeof localStorage !== 'undefined' ? localStorage : null, CLOUD_CFG_KEY);
+  } else {
+    safeStoreSet(typeof localStorage !== 'undefined' ? localStorage : null, CLOUD_CFG_KEY, JSON.stringify({ url: cleanUrl, anonKey: cleanKey }));
+  }
+  supaClientCache = null;
+  supaClientSignature = '';
+  syncCloudIndicators();
+}
+
+function getSupabaseClient() {
+  const cfg = getCloudConfig();
+  if (!cfg || typeof window === 'undefined' || !window.supabase?.createClient) return null;
+  const sig = `${cfg.url}|${cfg.anonKey}`;
+  if (supaClientCache && supaClientSignature === sig) return supaClientCache;
+  supaClientCache = window.supabase.createClient(cfg.url, cfg.anonKey, { auth: { persistSession: false } });
+  supaClientSignature = sig;
+  return supaClientCache;
+}
+
+function syncCloudIndicators() {
+  const cfg = getCloudConfig();
+  const live = Boolean(cfg && cfg.url && cfg.anonKey);
+  const aDot = document.getElementById('auth-cloud-dot');
+  const aLbl = document.getElementById('auth-cloud-label');
+  const tDot = document.getElementById('top-cloud-dot');
+  const tLbl = document.getElementById('top-cloud-status');
+  if (aDot) aDot.style.background = live ? '#16A34A' : '#EA580C';
+  if (aLbl) aLbl.textContent = live ? 'Live Cloud Sync Connected (Multi-Mobile Ready)' : 'Local Mode · Tap to Connect Live Cloud';
+  if (tDot) tDot.style.background = live ? '#16A34A' : '#2563EB';
+  if (tLbl) tLbl.textContent = activeCloudSession
+    ? (live ? `${state.libraryName} · Live Cloud Synced` : `${state.libraryName} · Local Device Storage`)
+    : 'Live Interactive Demo (Sample Data · IST / INR)';
+}
+
+function randomHex(bytes = 12) {
+  try {
+    if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
+      const arr = new Uint8Array(bytes);
+      crypto.getRandomValues(arr);
+      return Array.from(arr, b => b.toString(16).padStart(2, '0')).join('');
+    }
+  } catch (_) {}
+  return Math.random().toString(36).slice(2) + Date.now().toString(36);
+}
+
+async function sha256Safe(text) {
+  try {
+    if (typeof crypto !== 'undefined' && crypto.subtle && typeof TextEncoder !== 'undefined') {
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(text)));
+      return Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, '0')).join('');
+    }
+  } catch (_) {}
+  // Minimal deterministic fallback when crypto.subtle is unavailable in non-secure/VM context
+  let h = 2166136261;
+  const s = String(text);
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return ('00000000' + (h >>> 0).toString(16)).slice(-8);
+}
+
+function loadLocalRegistry() {
+  try {
+    return JSON.parse(safeStoreGet(typeof localStorage !== 'undefined' ? localStorage : null, LOCAL_REG_KEY, '[]') || '[]');
+  } catch (_) { return []; }
+}
+function saveLocalRegistry(list) {
+  safeStoreSet(typeof localStorage !== 'undefined' ? localStorage : null, LOCAL_REG_KEY, JSON.stringify(list));
+}
+function loadLocalAdminCfg() {
+  try {
+    const raw = safeStoreGet(typeof localStorage !== 'undefined' ? localStorage : null, LOCAL_ADMIN_CFG_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch (_) {}
+  return { loginId: 'admin', keyHash: DEFAULT_SA_HASH };
+}
+function saveLocalAdminCfg(cfg) {
+  safeStoreSet(typeof localStorage !== 'undefined' ? localStorage : null, LOCAL_ADMIN_CFG_KEY, JSON.stringify(cfg));
+}
+function localTenantWsKey(tenantId) { return `libraryos_tenant_ws_${tenantId}`; }
+function loadLocalWorkspace(tenantId) {
+  try {
+    const raw = safeStoreGet(typeof localStorage !== 'undefined' ? localStorage : null, localTenantWsKey(tenantId));
+    return raw ? JSON.parse(raw) : null;
+  } catch (_) { return null; }
+}
+function saveLocalWorkspace(tenantId, ws) {
+  safeStoreSet(typeof localStorage !== 'undefined' ? localStorage : null, localTenantWsKey(tenantId), JSON.stringify(ws));
+}
+
+function buildTenantWorkspace(acc) {
+  const total = Math.max(2, Math.min(500, Number(acc.totalSeats) || 50));
+  const boysCap = Math.ceil(total * 0.6);
+  const girlsCap = Math.max(1, total - boysCap);
+  const brId = `BR-${(acc.libraryName || 'MAIN').replace(/[^A-Za-z0-9]/g, '').slice(0, 3).toUpperCase() || 'LIB'}-01`;
+  const seats = [];
+  for (let i = 1; i <= boysCap; i++) {
+    const no = `B-${String(i).padStart(2, '0')}`;
+    seats.push({ id: `${brId}-${no}`, branchId: brId, seatNo: no, section: 'Boys', floor: 'Floor 1', row: Math.ceil(i / 6), status: 'available', memberId: null, reservedFor: null, maintenanceNote: '' });
+  }
+  for (let i = 1; i <= girlsCap; i++) {
+    const no = `G-${String(i).padStart(2, '0')}`;
+    seats.push({ id: `${brId}-${no}`, branchId: brId, seatNo: no, section: 'Girls', floor: 'Floor 1', row: Math.ceil(i / 5), status: 'available', memberId: null, reservedFor: null, maintenanceNote: '' });
+  }
+  const ownerInitials = (acc.ownerName || 'OW').split(' ').map(s => s[0]).join('').slice(0, 2).toUpperCase() || 'OW';
+  return {
+    libraryName: acc.libraryName,
+    accountingMethod: 'Cash Basis (Recognised on Payment Receipt)',
+    currency: 'INR',
+    timezone: 'Asia/Kolkata',
+    activeBranchId: brId,
+    selectedMonth: TODAY_ISO.slice(0, 7),
+    rangeMonths: 6,
+    activePage: 'overview',
+    activeUserId: 'USR-OWN',
+    branches: [{
+      id: brId, libraryId: acc.tenantId, name: 'Main Branch', code: 'MAIN',
+      city: acc.city || '', address: acc.city || '', boysCapacity: boysCap, girlsCapacity: girlsCap, openingBalance: 0, phone: acc.loginId
+    }],
+    plans: [
+      { id: 'PLN-M', name: 'Monthly Standard', durationDays: 30, price: 1200, renewalFee: 1200, lateFeePerDay: 20, gracePeriodDays: 5, active: true },
+      { id: 'PLN-Q', name: 'Quarterly Value', durationDays: 90, price: 3300, renewalFee: 3200, lateFeePerDay: 25, gracePeriodDays: 7, active: true }
+    ],
+    users: [{
+      id: 'USR-OWN', name: acc.ownerName, initials: ownerInitials, email: acc.loginId, phone: acc.loginId, role: 'owner', active: true,
+      branchScope: 'ALL',
+      permissions: { canViewFinancials: true, canEditTransactions: true, canReverseTransactions: true, canManageSeats: true, canManageMembers: true, canExportReports: true, canManageSettings: true }
+    }],
+    members: [],
+    seats,
+    seatBookings: [],
+    incomes: [],
+    expenses: [],
+    auditLogs: [{ id: uid('AUD'), time: `${TODAY_ISO} IST`, actor: `${acc.ownerName} (Owner)`, branchId: brId, action: 'TENANT_CREATE', detail: `Library "${acc.libraryName}" initialized` }],
+    notifications: [{ id: uid('N'), type: 'info', title: 'Welcome to LibraryOS', msg: 'Your live library workspace is active across devices.', time: 'Just now', read: false }],
+    ui: {
+      seatFilterSection: 'ALL', seatFilterStatus: 'ALL', seatSearch: '', selectedSeatId: null,
+      memberSearch: '', memberFilterGender: 'ALL', memberFilterPay: 'ALL', memberSort: 'name', memberPage: 1,
+      membershipTab: 'all', incomeSearch: '', incomeCat: 'ALL', expenseSearch: '', expenseCat: 'ALL',
+      txSearch: '', txType: 'ALL', aiAnswer: null, aiQuestion: null, reportType: 'pnl', reportPreview: null
+    }
+  };
+}
+
+function hydrateWorkspaceState(ws) {
+  const fresh = buildInitialState();
+  const merged = Object.assign({}, fresh, ws || {});
+  merged.ui = Object.assign({}, fresh.ui, ws?.ui || {});
+  merged.plans = Array.isArray(ws?.plans) && ws.plans.length ? ws.plans : fresh.plans;
+  merged.branches = Array.isArray(ws?.branches) && ws.branches.length ? ws.branches : fresh.branches;
+  merged.users = Array.isArray(ws?.users) && ws.users.length ? ws.users : fresh.users;
+  merged.members = Array.isArray(ws?.members) ? ws.members : [];
+  merged.seats = Array.isArray(ws?.seats) ? ws.seats : [];
+  merged.seatBookings = Array.isArray(ws?.seatBookings) ? ws.seatBookings : [];
+  merged.incomes = Array.isArray(ws?.incomes) ? ws.incomes : [];
+  merged.expenses = Array.isArray(ws?.expenses) ? ws.expenses : [];
+  merged.auditLogs = Array.isArray(ws?.auditLogs) ? ws.auditLogs : [];
+  merged.notifications = Array.isArray(ws?.notifications) ? ws.notifications : [];
+  return merged;
+}
+
+function schedulePersistWorkspace() {
+  if (!activeCloudSession || !activeCloudSession.tenantId || activeCloudSession.role === 'student') return;
+  saveLocalWorkspace(activeCloudSession.tenantId, state);
+  const sb = getSupabaseClient();
+  if (!sb || !activeCloudSession.authHash) return;
+  clearTimeout(persistTimer);
+  persistTimer = setTimeout(async () => {
+    try {
+      await sb.rpc('saas_save_workspace', {
+        p_tenant_id: activeCloudSession.tenantId,
+        p_auth_hash: activeCloudSession.authHash,
+        p_workspace_json: state
+      });
+    } catch (_) {}
+  }, 600);
+}
+
+function setAuthLang(lang) {
+  authLang = AUTH_I18N[lang] ? lang : 'en';
+  safeStoreSet(typeof localStorage !== 'undefined' ? localStorage : null, LOCAL_LANG_KEY, authLang);
+  applyAuthTranslations();
+}
+
+function applyAuthTranslations() {
+  if (typeof document === 'undefined' || typeof document.querySelectorAll !== 'function') return;
+  const dict = AUTH_I18N[authLang] || AUTH_I18N.en;
+  document.querySelectorAll('#auth-gate [data-i18n]').forEach(el => {
+    const k = el.dataset.i18n;
+    if (dict[k]) el.textContent = dict[k];
+  });
+  document.querySelectorAll('.auth-lang-btn').forEach(btn => {
+    const on = btn.dataset.lang === authLang;
+    btn.style.background = on ? '#2563EB' : 'transparent';
+    btn.style.color = on ? '#FFFFFF' : 'var(--muted-foreground)';
+  });
+}
+
+function setAuthTab(tab) {
+  currentAuthTab = tab;
+  const isIn = tab === 'signin', isUp = tab === 'signup', isStu = tab === 'student';
+  document.getElementById('auth-signin-form')?.classList.toggle('hidden', !isIn);
+  document.getElementById('auth-signup-form')?.classList.toggle('hidden', !isUp);
+  document.getElementById('auth-student-form')?.classList.toggle('hidden', !isStu);
+  const styleTab = (id, active) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.style.background = active ? '#2563EB' : 'transparent';
+    el.style.color = active ? '#FFFFFF' : 'var(--muted-foreground)';
+  };
+  styleTab('auth-tab-signin', isIn);
+  styleTab('auth-tab-signup', isUp);
+  styleTab('auth-tab-student', isStu);
+  const err = document.getElementById('auth-error-box');
+  if (err) err.classList.add('hidden');
+  if (isStu) populateStudentLibraryDropdown();
+}
+
+function showAuthErr(msg) {
+  const err = document.getElementById('auth-error-box');
+  if (!err) return;
+  err.textContent = msg;
+  err.classList.remove('hidden');
+}
+
+function toggleInputVisibility(id, btn) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const show = el.type === 'password';
+  el.type = show ? 'text' : 'password';
+  if (btn) btn.textContent = show ? 'Hide' : 'Show';
+}
+
+async function populateStudentLibraryDropdown() {
+  const sel = document.getElementById('stu-lib-select');
+  if (!sel) return;
+  const sb = getSupabaseClient();
+  let libs = [];
+  if (sb) {
+    try {
+      const { data } = await sb.rpc('saas_list_active_libraries');
+      if (Array.isArray(data)) libs = data;
+    } catch (_) {}
+  }
+  if (!libs.length) {
+    libs = loadLocalRegistry().filter(u => u.status === 'active').map(u => ({ tenantId: u.tenantId, libraryName: u.libraryName, city: u.city }));
+  }
+  sel.innerHTML = libs.length
+    ? libs.map(l => `<option value="${esc(l.tenantId)}">${esc(l.libraryName)}${l.city ? ' (' + esc(l.city) + ')' : ''}</option>`).join('')
+    : '<option value="">No active libraries available yet</option>';
+}
+
+function showAuthGateScreen() {
+  document.getElementById('auth-gate')?.classList.remove('hidden');
+  document.getElementById('app-shell')?.classList.add('hidden');
+  document.getElementById('student-portal-shell')?.classList.add('hidden');
+  syncCloudIndicators();
+  applyAuthTranslations();
+  setAuthTab(currentAuthTab);
+}
+
+function enterDashboardWorkspace(sessionObj, wsData) {
+  activeCloudSession = sessionObj;
+  state = hydrateWorkspaceState(wsData);
+  if (sessionObj.staffUserId && state.users.some(u => u.id === sessionObj.staffUserId)) {
+    state.activeUserId = sessionObj.staffUserId;
+    const u = currentUser();
+    if (u.branchScope !== 'ALL' && state.branches.some(b => b.id === u.branchScope)) {
+      state.activeBranchId = u.branchScope;
+    }
+  } else {
+    state.activeUserId = state.users[0]?.id || 'USR-OWN';
+  }
+  document.getElementById('auth-gate')?.classList.add('hidden');
+  document.getElementById('student-portal-shell')?.classList.add('hidden');
+  document.getElementById('app-shell')?.classList.remove('hidden');
+  syncCloudIndicators();
+  render();
+}
+
+function enterStudentPortalScreen(sessionObj, acc, member, ws) {
+  activeCloudSession = sessionObj;
+  document.getElementById('auth-gate')?.classList.add('hidden');
+  document.getElementById('app-shell')?.classList.add('hidden');
+  document.getElementById('student-portal-shell')?.classList.remove('hidden');
+  document.getElementById('sp-lib-name').textContent = `${acc.libraryName}${acc.city ? ' · ' + acc.city : ''}`;
+  document.getElementById('sp-student-name').textContent = member.name;
+
+  const isPaid = member.paymentStatus === 'Paid';
+  const branchName = (ws?.branches || []).find(b => b.id === member.branchId)?.name || 'Main Branch';
+  const planName = (ws?.plans || []).find(p => p.id === member.planId)?.name || 'Membership Plan';
+  document.getElementById('student-portal-body').innerHTML = `
+    <div class="card-surface soft-shadow p-5 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[var(--border)]">
+        <div>
+          <div class="text-xs text-[var(--muted-foreground)]">Seat Allocation</div>
+          <div class="text-xl font-extrabold">${esc(member.seatNo || 'Unseated')} <span class="text-xs font-semibold px-2 py-0.5 rounded-full border ${member.gender === 'Boys' ? 'tone-blue' : 'tone-pink'}">${esc(member.gender)}</span></div>
+        </div>
+        <span class="px-3 py-1 rounded-full text-xs font-bold border ${isPaid ? 'tone-green' : 'tone-red'}">${esc(member.paymentStatus)}</span>
+      </div>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+        <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)]"><div class="text-[var(--muted-foreground)]">Branch</div><b class="mt-0.5 block">${esc(branchName)}</b></div>
+        <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)]"><div class="text-[var(--muted-foreground)]">Plan</div><b class="mt-0.5 block">${esc(planName)}</b></div>
+        <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)]"><div class="text-[var(--muted-foreground)]">Valid Until</div><b class="mt-0.5 block">${fmtDateIN(member.expiryDate)}</b></div>
+        <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)]"><div class="text-[var(--muted-foreground)]">Balance Due</div><b class="mt-0.5 block tabular-nums" style="color:${member.dueAmount > 0 ? '#DC2626' : '#16A34A'};">${fmtINR(member.dueAmount || 0)}</b></div>
+      </div>
+      <div class="text-xs text-[var(--muted-foreground)] flex flex-wrap justify-between gap-2 pt-2 border-t border-[var(--border)]">
+        <span>Member ID: <b>${esc(member.id)}</b></span>
+        <span>Phone: <b>${esc(member.phone)}</b></span>
+      </div>
+    </div>
+  `;
+}
+
+function enterDemoMode() {
+  activeCloudSession = null;
+  state = buildInitialState();
+  document.getElementById('auth-gate')?.classList.add('hidden');
+  document.getElementById('student-portal-shell')?.classList.add('hidden');
+  document.getElementById('app-shell')?.classList.remove('hidden');
+  syncCloudIndicators();
+  render();
+  showToast('Opened interactive Vanguard Study Libraries demo.');
+}
+
+function signOutSession() {
+  activeCloudSession = null;
+  superAdminKeyHash = null;
+  safeStoreRemove(typeof localStorage !== 'undefined' ? localStorage : null, LOCAL_SESSION_KEY);
+  safeStoreRemove(typeof sessionStorage !== 'undefined' ? sessionStorage : null, LOCAL_SESSION_KEY);
+  closeDrawer(); closeModal(); closeSuperAdminModal();
+  showAuthGateScreen();
+  showToast('Signed out. Ready for unified Sign In.');
+}
+
+function persistSession(sessionObj, remember) {
+  const s = JSON.stringify(sessionObj);
+  if (remember) {
+    safeStoreSet(typeof localStorage !== 'undefined' ? localStorage : null, LOCAL_SESSION_KEY, s);
+    safeStoreRemove(typeof sessionStorage !== 'undefined' ? sessionStorage : null, LOCAL_SESSION_KEY);
+  } else {
+    safeStoreSet(typeof sessionStorage !== 'undefined' ? sessionStorage : null, LOCAL_SESSION_KEY, s);
+    safeStoreRemove(typeof localStorage !== 'undefined' ? localStorage : null, LOCAL_SESSION_KEY);
+  }
+}
+
+async function handleUnifiedSignIn(e) {
+  e.preventDefault();
+  const rawId = document.getElementById('signin-id').value.trim();
+  const loginId = rawId.toLowerCase();
+  const pass = document.getElementById('signin-password').value;
+  const remember = document.getElementById('signin-remember').checked;
+  const errBox = document.getElementById('auth-error-box');
+  if (errBox) errBox.classList.add('hidden');
+
+  const sb = getSupabaseClient();
+  const passHashPlain = await sha256Safe(pass);
+
+  // 1. Check Super Admin (works via same Sign In screen!)
+  if (sb) {
+    try {
+      const { data: saRes } = await sb.rpc('saas_admin_login', { p_key_hash: passHashPlain, p_login_id: loginId });
+      if (saRes?.ok) {
+        superAdminKeyHash = passHashPlain;
+        superAdminTenantsCache = saRes.tenants || [];
+        enterDemoMode();
+        openSuperAdminConsoleModal();
+        showToast('Signed in as Mobile Super Admin.');
+        return;
+      }
+    } catch (_) {}
+  } else {
+    const adminCfg = loadLocalAdminCfg();
+    if (loginId === String(adminCfg.loginId || 'admin').toLowerCase() && passHashPlain === adminCfg.keyHash) {
+      superAdminKeyHash = passHashPlain;
+      enterDemoMode();
+      openSuperAdminConsoleModal();
+      showToast('Signed in as Super Admin (Local Mode).');
+      return;
+    }
+  }
+
+  // 2. Check Library Owner
+  if (sb) {
+    try {
+      const { data: meta } = await sb.rpc('saas_get_login_meta', { p_login_id: loginId });
+      if (meta?.found && meta.kind === 'owner') {
+        const saltedHash = await sha256Safe(`${meta.salt}:${pass}`);
+        const { data: res } = await sb.rpc('saas_login_owner', { p_login_id: loginId, p_password_hash: saltedHash });
+        if (!res?.ok) return showAuthErr(res?.error || 'Invalid password.');
+        const acc = res.account;
+        if (acc.status === 'pending_approval') return showPendingModal(acc);
+        if (acc.status === 'rejected') return showAuthErr('This library registration was rejected by the Admin.');
+        if (acc.status === 'blocked') return showAuthErr('This library is currently paused/blocked by the Admin.');
+        const sess = { role: 'owner', tenantId: acc.tenantId, loginId: acc.loginId, authHash: saltedHash };
+        persistSession(sess, remember);
+        enterDashboardWorkspace(sess, res.workspace);
+        showToast(`Welcome back, ${acc.ownerName}!`);
+        return;
+      }
+    } catch (_) {}
+  } else {
+    const reg = loadLocalRegistry();
+    const acc = reg.find(u => u.loginId === loginId);
+    if (acc) {
+      const saltedHash = await sha256Safe(`${acc.salt}:${pass}`);
+      if (saltedHash !== acc.passwordHash) return showAuthErr('Invalid password.');
+      if (acc.status === 'pending_approval') return showPendingModal(acc);
+      if (acc.status === 'rejected') return showAuthErr('This library registration was rejected by the Admin.');
+      if (acc.status === 'blocked') return showAuthErr('This library is blocked by the Admin.');
+      const sess = { role: 'owner', tenantId: acc.tenantId, loginId: acc.loginId, authHash: saltedHash };
+      persistSession(sess, remember);
+      enterDashboardWorkspace(sess, loadLocalWorkspace(acc.tenantId) || buildTenantWorkspace(acc));
+      showToast(`Welcome back, ${acc.ownerName}!`);
+      return;
+    }
+  }
+
+  // 3. Check Staff Admin across active libraries
+  if (sb) {
+    try {
+      const { data: stRes } = await sb.rpc('saas_login_staff', { p_login_id: loginId, p_pass_plain_or_hash: passHashPlain });
+      if (stRes?.ok) {
+        const sess = { role: 'staff_admin', tenantId: stRes.account.tenantId, staffUserId: stRes.staffUser.id, loginId, staffPassHash: passHashPlain };
+        persistSession(sess, remember);
+        enterDashboardWorkspace(sess, stRes.workspace);
+        showToast(`Signed in as ${stRes.staffUser.name} (${stRes.account.libraryName}).`);
+        return;
+      }
+    } catch (_) {}
+  } else {
+    const reg = loadLocalRegistry().filter(u => u.status === 'active');
+    const digits = rawId.replace(/\D/g, '').slice(-10);
+    for (const acc of reg) {
+      const ws = loadLocalWorkspace(acc.tenantId);
+      const staff = (ws?.users || []).find(u =>
+        u.role === 'admin' && u.active !== false &&
+        ((u.email || '').toLowerCase() === loginId || (digits.length === 10 && (u.phone || '').replace(/\D/g, '').slice(-10) === digits)) &&
+        (u.passwordHash === passHashPlain || u.passcode === pass)
+      );
+      if (staff) {
+        const sess = { role: 'staff_admin', tenantId: acc.tenantId, staffUserId: staff.id, loginId, staffPassHash: passHashPlain };
+        persistSession(sess, remember);
+        enterDashboardWorkspace(sess, ws);
+        showToast(`Signed in as ${staff.name}.`);
+        return;
+      }
+    }
+  }
+
+  // 4. Check Student by 10-digit mobile (password can be their phone number or last 4/6 digits)
+  const stuDigits = rawId.replace(/\D/g, '').slice(-10);
+  if (stuDigits.length === 10 && (pass === stuDigits || pass === stuDigits.slice(-4) || pass === stuDigits.slice(-6))) {
+    if (sb) {
+      try {
+        const { data: stuRes } = await sb.rpc('saas_login_student', { p_tenant_id: '', p_phone_digits: stuDigits });
+        if (stuRes?.ok) {
+          const sess = { role: 'student', tenantId: stuRes.account.tenantId, phoneDigits: stuDigits, memberId: stuRes.member.id };
+          persistSession(sess, remember);
+          enterStudentPortalScreen(sess, stuRes.account, stuRes.member, stuRes.workspace);
+          showToast(`Welcome, ${stuRes.member.name}!`);
+          return;
+        }
+      } catch (_) {}
+    } else {
+      for (const acc of loadLocalRegistry().filter(u => u.status === 'active')) {
+        const ws = loadLocalWorkspace(acc.tenantId);
+        const mem = (ws?.members || []).find(m => (m.phone || '').replace(/\D/g, '').slice(-10) === stuDigits);
+        if (mem) {
+          const sess = { role: 'student', tenantId: acc.tenantId, phoneDigits: stuDigits, memberId: mem.id };
+          persistSession(sess, remember);
+          enterStudentPortalScreen(sess, acc, mem, ws);
+          showToast(`Welcome, ${mem.name}!`);
+          return;
+        }
+      }
+    }
+  }
+
+  showAuthErr('Invalid credentials or account not found. Check your ID/Mobile and Password.');
+}
+
+async function handleOwnerSignUp(e) {
+  e.preventDefault();
+  const libName = document.getElementById('signup-lib').value.trim();
+  const ownerName = document.getElementById('signup-owner').value.trim();
+  const loginId = document.getElementById('signup-id').value.trim().toLowerCase();
+  const totalSeats = Math.max(2, Math.min(500, Number(document.getElementById('signup-seats').value) || 50));
+  const city = document.getElementById('signup-city').value.trim();
+  const pass = document.getElementById('signup-password').value;
+
+  const salt = randomHex(12);
+  const passwordHash = await sha256Safe(`${salt}:${pass}`);
+  const tenantId = `ten_${randomHex(6)}`;
+  const expiryDate = addDays(TODAY_ISO, 30);
+  const acc = {
+    tenantId, loginId, salt, passwordHash, libraryName: libName, ownerName, city, totalSeats,
+    status: 'pending_approval', expiryDate, createdAt: new Date().toISOString()
+  };
+  const ws = buildTenantWorkspace(acc);
+
+  const sb = getSupabaseClient();
+  if (sb) {
+    try {
+      const { data, error } = await sb.rpc('saas_register_tenant', {
+        p_tenant_id: tenantId, p_login_id: loginId, p_salt: salt, p_password_hash: passwordHash,
+        p_library_name: libName, p_owner_name: ownerName, p_city: city,
+        p_total_seats: totalSeats, p_expiry_date: expiryDate, p_workspace_json: ws
+      });
+      if (error || !data?.ok) {
+        return showAuthErr(data?.error || error?.message || 'Registration failed.');
+      }
+    } catch (err) {
+      return showAuthErr(err.message || 'Cloud registration failed.');
+    }
+  } else {
+    const reg = loadLocalRegistry();
+    if (reg.some(u => u.loginId === loginId)) return showAuthErr('Account already exists for this mobile/email.');
+    reg.push(acc);
+    saveLocalRegistry(reg);
+    saveLocalWorkspace(tenantId, ws);
+  }
+
+  document.getElementById('auth-signup-form')?.reset();
+  showPendingModal(acc);
+  showToast('Registration submitted for Admin approval.');
+}
+
+async function handleStudentPortalLogin(e) {
+  e.preventDefault();
+  const tenantId = document.getElementById('stu-lib-select').value;
+  const digits = document.getElementById('stu-phone-input').value.replace(/\D/g, '').slice(-10);
+  if (digits.length !== 10) return showAuthErr('Enter a valid 10-digit mobile number.');
+
+  const sb = getSupabaseClient();
+  if (sb) {
+    try {
+      const { data } = await sb.rpc('saas_login_student', { p_tenant_id: tenantId || '', p_phone_digits: digits });
+      if (!data?.ok) return showAuthErr(data?.error || 'Student record not found.');
+      const sess = { role: 'student', tenantId: data.account.tenantId, phoneDigits: digits, memberId: data.member.id };
+      persistSession(sess, false);
+      enterStudentPortalScreen(sess, data.account, data.member, data.workspace);
+      return;
+    } catch (_) {
+      return showAuthErr('Unable to verify student record from cloud.');
+    }
+  }
+
+  const acc = loadLocalRegistry().find(u => u.tenantId === tenantId && u.status === 'active');
+  if (!acc) return showAuthErr('Please select an active library.');
+  const ws = loadLocalWorkspace(acc.tenantId);
+  const mem = (ws?.members || []).find(m => (m.phone || '').replace(/\D/g, '').slice(-10) === digits);
+  if (!mem) return showAuthErr('No student found with this mobile number in that library.');
+  const sess = { role: 'student', tenantId: acc.tenantId, phoneDigits: digits, memberId: mem.id };
+  persistSession(sess, false);
+  enterStudentPortalScreen(sess, acc, mem, ws);
+}
+
+async function syncLiveTenantNow() {
+  if (!activeCloudSession) return;
+  const sb = getSupabaseClient();
+  if (!sb) { showToast('Connected in Local Mode. Connect Supabase Cloud to sync across mobiles.', 'info'); return; }
+  if (activeCloudSession.role === 'student') {
+    const { data } = await sb.rpc('saas_login_student', { p_tenant_id: activeCloudSession.tenantId, p_phone_digits: activeCloudSession.phoneDigits });
+    if (data?.ok) {
+      enterStudentPortalScreen(activeCloudSession, data.account, data.member, data.workspace);
+      showToast('Student data refreshed from live cloud.');
+    }
+  }
+}
+
+function showPendingModal(acc) {
+  openModal('Pending Admin Approval', `<div class="space-y-3 text-xs">
+    <p class="text-[var(--muted-foreground)]">Your library registration has been submitted. The Super Admin can approve it right from their mobile.</p>
+    <div class="p-3.5 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1.5">
+      <div><b>Library:</b> ${esc(acc.libraryName)}</div>
+      <div><b>Owner:</b> ${esc(acc.ownerName)}</div>
+      <div><b>Login ID:</b> ${esc(acc.loginId)}</div>
+      <div><b>City:</b> ${esc(acc.city || '—')}</div>
+    </div>
+    <button type="button" onclick="closeModal();setAuthTab('signin')" class="w-full py-2.5 rounded-xl font-semibold" style="background:#2563EB;color:#FFFFFF;">Back to Sign In</button>
+  </div>`);
+}
+
+/* ==========================================================================
+   Mobile-First Super Admin Console (Access from any Mobile & Remove Anybody)
+   ========================================================================== */
+function openSuperAdminPrompt() {
+  if (superAdminKeyHash) {
+    openSuperAdminConsoleModal();
+    return;
+  }
+  const cfg = getCloudConfig();
+  openModal('Super Admin Mobile Access', `<form onsubmit="verifySuperAdminLogin(event)" class="space-y-3 text-xs">
+    <p class="text-[var(--muted-foreground)]">Sign in as Super Admin from your mobile or desktop to approve libraries, manage access, and remove anybody.</p>
+    <div><label class="block font-medium mb-1">Admin Login ID</label><input id="sa-login-id" required value="admin" placeholder="admin or your email/mobile" class="w-full rounded-xl border border-[var(--border)] bg-[var(--background)] px-3 py-2.5"/></div>
+    <div><label class="block font-medium mb-1">Admin Password / 6-Digit Key</label><input id="sa-login-key" type="password" required placeholder="Default initial key: 123456" class="w-full rounded-xl border border-[var(--border)] bg-[var(--background)] px-3 py-2.5"/></div>
+    <div class="p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-[11px] text-[var(--muted-foreground)]">
+      Mode: <b>${cfg ? 'Live Supabase Cloud' : 'Local Browser Storage'}</b> · Initial key <code>123456</code> (rotate inside Console).
+    </div>
+    <button type="submit" class="w-full py-2.5 rounded-xl font-semibold" style="background:#2563EB;color:#FFFFFF;">Open Admin Console</button>
+  </form>`);
+}
+
+async function verifySuperAdminLogin(e) {
+  e.preventDefault();
+  const loginId = document.getElementById('sa-login-id').value.trim().toLowerCase();
+  const key = document.getElementById('sa-login-key').value.trim();
+  const keyHash = await sha256Safe(key);
+  const sb = getSupabaseClient();
+  if (sb) {
+    try {
+      const { data, error } = await sb.rpc('saas_admin_login', { p_key_hash: keyHash, p_login_id: loginId });
+      if (error || !data?.ok) return showToast(data?.error || error?.message || 'Invalid Super Admin credentials.', 'error');
+      superAdminKeyHash = keyHash;
+      superAdminTenantsCache = data.tenants || [];
+    } catch (err) {
+      return showToast(err.message || 'Cloud login error.', 'error');
+    }
+  } else {
+    const cfg = loadLocalAdminCfg();
+    if (loginId !== String(cfg.loginId || 'admin').toLowerCase() || keyHash !== cfg.keyHash) {
+      return showToast('Invalid Admin ID or Password/Key.', 'error');
+    }
+    superAdminKeyHash = keyHash;
+  }
+  closeModal();
+  openSuperAdminConsoleModal();
+}
+
+function openSuperAdminConsoleModal() {
+  const m = document.getElementById('super-admin-modal');
+  if (!m) return;
+  m.classList.remove('hidden'); m.classList.add('flex');
+  refreshSuperAdminData();
+}
+function closeSuperAdminModal() {
+  const m = document.getElementById('super-admin-modal');
+  if (!m) return;
+  m.classList.add('hidden'); m.classList.remove('flex');
+}
+
+function setSuperAdminTab(tab) {
+  superAdminTab = tab;
+  renderSuperAdminConsole();
+}
+
+async function refreshSuperAdminData() {
+  const sb = getSupabaseClient();
+  if (sb && superAdminKeyHash) {
+    try {
+      const { data } = await sb.rpc('saas_admin_login', { p_key_hash: superAdminKeyHash });
+      if (data?.ok) superAdminTenantsCache = data.tenants || [];
+    } catch (_) {}
+  } else {
+    superAdminTenantsCache = loadLocalRegistry().map(u => ({
+      ...u,
+      workspace: loadLocalWorkspace(u.tenantId) || buildTenantWorkspace(u)
+    }));
+  }
+  renderSuperAdminConsole();
+}
+
+function getAllTenantsForAdmin() {
+  if (getSupabaseClient()) return superAdminTenantsCache || [];
+  return loadLocalRegistry().map(u => ({
+    ...u,
+    workspace: loadLocalWorkspace(u.tenantId) || buildTenantWorkspace(u)
+  }));
+}
+
+function renderSuperAdminConsole() {
+  const body = document.getElementById('super-admin-body');
+  if (!body) return;
+  const tenants = getAllTenantsForAdmin();
+  const pending = tenants.filter(t => t.status === 'pending_approval');
+  const managed = tenants.filter(t => t.status !== 'pending_approval');
+
+  const badge = document.getElementById('sa-pending-badge');
+  if (badge) badge.textContent = `${pending.length} Pending`;
+  const sub = document.getElementById('sa-sync-subtitle');
+  if (sub) sub.textContent = getCloudConfig() ? 'Connected to Live Supabase Cloud (all mobiles synced)' : 'Local Storage Mode · Connect Cloud in tab 3 for multi-mobile sync';
+
+  ['libraries', 'people', 'cloud'].forEach(t => {
+    const el = document.getElementById(`sa-tab-${t}`);
+    if (!el) return;
+    const on = superAdminTab === t;
+    el.style.background = on ? '#2563EB' : 'var(--secondary)';
+    el.style.color = on ? '#FFFFFF' : 'var(--foreground)';
+  });
+
+  if (superAdminTab === 'libraries') {
+    body.innerHTML = `
+      <div class="rounded-2xl border border-amber-300/60 bg-amber-500/10 p-3.5 sm:p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h4 class="font-bold text-xs uppercase tracking-wide">Pending Owner Approvals (${pending.length})</h4>
+        </div>
+        ${pending.length ? `<div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+          ${pending.map(t => `<div class="p-3 rounded-xl bg-[var(--card)] border border-[var(--border)] flex flex-col gap-2.5">
+            <div>
+              <div class="font-bold text-sm">${esc(t.libraryName)}</div>
+              <div class="text-[11px] text-[var(--muted-foreground)]">${esc(t.ownerName)} · ${esc(t.loginId)} · ${esc(t.city || '—')}</div>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5">
+              <button type="button" onclick="adminSetTenantStatus('${esc(t.tenantId)}','active')" class="py-1.5 rounded-lg font-semibold" style="background:#16A34A;color:#FFFFFF;">Approve</button>
+              <button type="button" onclick="adminSetTenantStatus('${esc(t.tenantId)}','rejected')" class="py-1.5 rounded-lg font-semibold border tone-orange">Reject</button>
+              <button type="button" onclick="adminConfirmRemoveTenant('${esc(t.tenantId)}','${esc(t.libraryName)}')" class="py-1.5 rounded-lg font-semibold border tone-red">Remove</button>
+            </div>
+          </div>`).join('')}
+        </div>` : `<div class="text-xs text-[var(--muted-foreground)]">No pending library approvals right now.</div>`}
+      </div>
+
+      <div class="space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h4 class="font-bold text-xs uppercase tracking-wide">All Registered Libraries (${managed.length})</h4>
+        </div>
+        ${managed.length ? `<div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          ${managed.map(t => `<div class="card-surface p-3.5 space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="font-bold text-sm truncate">${esc(t.libraryName)}</div>
+                <div class="text-[11px] text-[var(--muted-foreground)] truncate">${esc(t.ownerName)} · ${esc(t.loginId)}</div>
+                <div class="text-[11px] text-[var(--muted-foreground)]">Expiry: <b>${esc(t.expiryDate || '—')}</b> · Members: <b>${(t.workspace?.members || []).length}</b></div>
+              </div>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${t.status === 'active' ? 'tone-green' : 'tone-red'}">${esc(t.status.toUpperCase())}</span>
+            </div>
+            <div class="grid grid-cols-4 gap-1.5 text-[11px]">
+              <button type="button" onclick="adminExtendTenant('${esc(t.tenantId)}',30)" class="py-1.5 rounded-lg border tone-blue font-semibold">+30d</button>
+              <button type="button" onclick="adminSetTenantStatus('${esc(t.tenantId)}','${t.status === 'blocked' ? 'active' : 'blocked'}')" class="py-1.5 rounded-lg border ${t.status === 'blocked' ? 'tone-green' : 'tone-orange'} font-semibold">${t.status === 'blocked' ? 'Unblock' : 'Block'}</button>
+              <button type="button" onclick="adminInspectTenant('${esc(t.tenantId)}')" class="py-1.5 rounded-lg subtle-btn font-semibold">Open</button>
+              <button type="button" onclick="adminConfirmRemoveTenant('${esc(t.tenantId)}','${esc(t.libraryName)}')" class="py-1.5 rounded-lg font-semibold" style="background:#DC2626;color:#FFFFFF;">Remove</button>
+            </div>
+          </div>`).join('')}
+        </div>` : `<div class="p-6 text-center rounded-xl border border-dashed border-[var(--border)] text-[var(--muted-foreground)]">No registered cloud/local libraries yet. Owners can sign up via Owner Sign Up!</div>`}
+      </div>
+    `;
+    return;
+  }
+
+  if (superAdminTab === 'people') {
+    const q = (document.getElementById('sa-people-search')?.value || '').trim().toLowerCase();
+    const people = [];
+    // Include registered libraries (Owners, Staff Admins, and Students)
+    tenants.forEach(t => {
+      people.push({ kind: 'Library Owner', id: t.tenantId, name: t.ownerName, contact: t.loginId, tenantId: t.tenantId, libraryName: t.libraryName, seat: 'Owner' });
+      (t.workspace?.users || []).forEach(u => {
+        if (u.role !== 'owner') {
+          people.push({ kind: 'Staff Admin', id: u.id, name: u.name, contact: `${u.email}${u.phone ? ' · ' + u.phone : ''}`, tenantId: t.tenantId, libraryName: t.libraryName, seat: u.branchScope });
+        }
+      });
+      (t.workspace?.members || []).forEach(m => {
+        people.push({ kind: 'Student', id: m.id, name: m.name, contact: `${m.phone || ''}${m.email ? ' · ' + m.email : ''}`, tenantId: t.tenantId, libraryName: t.libraryName, seat: m.seatNo || 'Unseated' });
+      });
+    });
+    // Also include active current workspace people (so demo/current members can always be removed too!)
+    if (!activeCloudSession) {
+      state.users.forEach(u => {
+        if (u.role !== 'owner') people.push({ kind: 'Demo Staff Admin', id: u.id, name: u.name, contact: `${u.email}${u.phone ? ' · ' + u.phone : ''}`, tenantId: 'DEMO', libraryName: state.libraryName, seat: u.branchScope });
+      });
+      state.members.forEach(m => {
+        people.push({ kind: 'Demo Student', id: m.id, name: m.name, contact: `${m.phone || ''} · ${m.email || ''}`, tenantId: 'DEMO', libraryName: state.libraryName, seat: m.seatNo || 'Unseated' });
+      });
+    }
+
+    const filtered = people.filter(p => !q || `${p.name} ${p.contact} ${p.libraryName} ${p.seat} ${p.kind}`.toLowerCase().includes(q));
+
+    body.innerHTML = `
+      <div class="space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h4 class="font-bold text-sm">Global Directory — Remove Anybody (${filtered.length})</h4>
+            <p class="text-[11px] text-[var(--muted-foreground)]">Search and permanently remove any Owner, Staff Admin, or Student from any library on mobile or desktop.</p>
+          </div>
+          <input id="sa-people-search" type="text" value="${esc(q)}" oninput="renderSuperAdminConsole()" placeholder="Search name, phone, library, seat..."
+            class="w-full sm:w-64 rounded-xl border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-xs" />
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+          ${filtered.slice(0, 60).map(p => `<div class="card-surface p-3 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="font-bold truncate">${esc(p.name)}</span>
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold border ${p.kind.includes('Owner') ? 'tone-green' : (p.kind.includes('Admin') ? 'tone-orange' : 'tone-blue')}">${esc(p.kind)}</span>
+              </div>
+              <div class="text-[11px] text-[var(--muted-foreground)] truncate">${esc(p.libraryName)} · ${p.kind.includes('Owner') ? 'Full Library' : 'Seat: ' + esc(p.seat)}</div>
+              <div class="text-[11px] text-[var(--muted-foreground)] truncate">${esc(p.contact)}</div>
+            </div>
+            <button type="button" onclick="${p.kind === 'Library Owner' ? `adminConfirmRemoveTenant('${esc(p.tenantId)}','${esc(p.libraryName)}')` : `adminRemovePerson('${esc(p.tenantId)}','${esc(p.kind)}','${esc(p.id)}','${esc(p.name)}')`}"
+              class="shrink-0 px-3 py-1.5 rounded-lg font-semibold text-[11px]" style="background:#DC2626;color:#FFFFFF;">Remove</button>
+          </div>`).join('') || `<div class="col-span-full py-8 text-center text-[var(--muted-foreground)]">No matching people found.</div>`}
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  // Cloud & Security Tab
+  const cfg = getCloudConfig();
+  const baseUrl = (typeof window !== 'undefined' && window.location && window.location.origin !== 'null')
+    ? `${window.location.origin}${window.location.pathname}` : 'https://kartikvermma077-collab.github.io/libraryos/';
+  const mobileLink = cfg ? `${baseUrl}?sb_url=${encodeURIComponent(cfg.url)}&sb_key=${encodeURIComponent(cfg.anonKey)}` : '';
+
+  body.innerHTML = `
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <form onsubmit="submitCloudConfig(event)" class="card-surface p-4 space-y-3">
+        <h4 class="font-bold text-sm">Live Supabase Cloud Connection</h4>
+        <p class="text-[11px] text-[var(--muted-foreground)]">Connect your Supabase project (after running <code>supabase/migrations/003_live_cloud_sync.sql</code>) so owners, students, and admin changes sync live across every phone.</p>
+        <div><label class="block font-medium mb-1">Supabase Project URL</label><input id="sa-sb-url" required value="${esc(cfg?.url || '')}" placeholder="https://xyzcompany.supabase.co" class="w-full rounded-xl border border-[var(--border)] bg-[var(--background)] px-3 py-2"/></div>
+        <div><label class="block font-medium mb-1">Supabase Anon Public Key</label><input id="sa-sb-key" required value="${esc(cfg?.anonKey || '')}" placeholder="eyJhbGciOi..." class="w-full rounded-xl border border-[var(--border)] bg-[var(--background)] px-3 py-2"/></div>
+        <div class="flex flex-wrap gap-2">
+          <button type="submit" class="flex-1 py-2 rounded-xl font-semibold" style="background:#2563EB;color:#FFFFFF;">Save &amp; Test Live Sync</button>
+          ${cfg ? `<button type="button" onclick="disconnectCloud()" class="px-3 py-2 rounded-xl border tone-red font-semibold">Disconnect</button>` : ''}
+        </div>
+        ${mobileLink ? `<div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2">
+          <div class="font-semibold">One-Tap Mobile Connect Link</div>
+          <p class="text-[11px] text-[var(--muted-foreground)]">Open this link on your mobile or share with Library Owners so their browser connects automatically:</p>
+          <div class="flex gap-2">
+            <input readonly id="sa-mobile-link" value="${esc(mobileLink)}" class="flex-1 rounded-lg border border-[var(--border)] bg-[var(--card)] px-2.5 py-1.5 text-[11px]"/>
+            <button type="button" onclick="copyTextField('sa-mobile-link')" class="px-3 py-1.5 rounded-lg font-semibold" style="background:#111827;color:#FFFFFF;">Copy</button>
+          </div>
+        </div>` : ''}
+      </form>
+
+      <form onsubmit="submitAdminSecurityUpdate(event)" class="card-surface p-4 space-y-3">
+        <h4 class="font-bold text-sm">Super Admin Mobile Credentials</h4>
+        <p class="text-[11px] text-[var(--muted-foreground)]">Set your own Admin Mobile/Email ID and Password/PIN so you can log into the Admin Console directly from the main Sign In screen on your phone.</p>
+        <div><label class="block font-medium mb-1">New Admin Login ID (Mobile or Email)</label><input id="sa-new-id" required value="admin" placeholder="9876543210 or admin@libraryos.in" class="w-full rounded-xl border border-[var(--border)] bg-[var(--background)] px-3 py-2"/></div>
+        <div><label class="block font-medium mb-1">New Admin Password / PIN (min 6 chars)</label><input id="sa-new-pass" type="password" minlength="6" required placeholder="Create new strong password" class="w-full rounded-xl border border-[var(--border)] bg-[var(--background)] px-3 py-2"/></div>
+        <button type="submit" class="w-full py-2.5 rounded-xl font-semibold" style="background:#111827;color:#FFFFFF;">Update Admin Login Credentials</button>
+      </form>
+    </div>
+  `;
+}
+
+async function adminSetTenantStatus(tenantId, nextStatus) {
+  const sb = getSupabaseClient();
+  const nextExpiry = nextStatus === 'active' ? addDays(TODAY_ISO, 30) : null;
+  if (sb && superAdminKeyHash) {
+    await sb.rpc('saas_admin_set_status', { p_key_hash: superAdminKeyHash, p_tenant_id: tenantId, p_status: nextStatus, p_expiry_date: nextExpiry });
+  } else {
+    const reg = loadLocalRegistry();
+    const t = reg.find(x => x.tenantId === tenantId);
+    if (t) {
+      t.status = nextStatus;
+      if (nextExpiry) t.expiryDate = nextExpiry;
+      saveLocalRegistry(reg);
+    }
+  }
+  showToast(`Library status updated to ${nextStatus}.`);
+  await refreshSuperAdminData();
+}
+
+async function adminExtendTenant(tenantId, days) {
+  const tenants = getAllTenantsForAdmin();
+  const t = tenants.find(x => x.tenantId === tenantId);
+  if (!t) return;
+  const base = t.expiryDate && t.expiryDate > TODAY_ISO ? t.expiryDate : TODAY_ISO;
+  const nextExpiry = addDays(base, days);
+  const sb = getSupabaseClient();
+  if (sb && superAdminKeyHash) {
+    await sb.rpc('saas_admin_set_status', { p_key_hash: superAdminKeyHash, p_tenant_id: tenantId, p_status: 'active', p_expiry_date: nextExpiry });
+  } else {
+    const reg = loadLocalRegistry();
+    const localT = reg.find(x => x.tenantId === tenantId);
+    if (localT) { localT.status = 'active'; localT.expiryDate = nextExpiry; saveLocalRegistry(reg); }
+  }
+  showToast(`Extended ${t.libraryName} by +${days} days (until ${nextExpiry}).`);
+  await refreshSuperAdminData();
+}
+
+function adminConfirmRemoveTenant(tenantId, libName) {
+  openModal('Permanently Remove Library', `<div class="space-y-4 text-xs">
+    <p>Are you sure you want to permanently remove <b>${esc(libName)}</b> and its Owner &amp; Members? This cannot be undone.</p>
+    <div class="flex gap-2 justify-end">
+      <button type="button" onclick="closeModal()" class="subtle-btn px-4 py-2 rounded-xl font-medium">Cancel</button>
+      <button type="button" onclick="adminExecuteRemoveTenant('${esc(tenantId)}')" class="px-4 py-2 rounded-xl font-semibold" style="background:#DC2626;color:#FFFFFF;">Permanently Remove</button>
+    </div>
+  </div>`);
+}
+
+async function adminExecuteRemoveTenant(tenantId) {
+  const sb = getSupabaseClient();
+  if (sb && superAdminKeyHash) {
+    await sb.rpc('saas_admin_remove_tenant', { p_key_hash: superAdminKeyHash, p_tenant_id: tenantId });
+  } else {
+    const reg = loadLocalRegistry().filter(x => x.tenantId !== tenantId);
+    saveLocalRegistry(reg);
+    safeStoreRemove(typeof localStorage !== 'undefined' ? localStorage : null, localTenantWsKey(tenantId));
+  }
+  closeModal();
+  showToast('Library and Owner permanently removed.');
+  await refreshSuperAdminData();
+}
+
+function adminInspectTenant(tenantId) {
+  const t = getAllTenantsForAdmin().find(x => x.tenantId === tenantId);
+  if (!t) return;
+  closeSuperAdminModal();
+  enterDashboardWorkspace({ role: 'owner', tenantId: t.tenantId, loginId: t.loginId, authHash: superAdminKeyHash }, t.workspace);
+  showToast(`Inspecting ${t.libraryName} as Super Admin.`);
+}
+
+async function adminRemovePerson(tenantId, kind, personId, personName) {
+  if (tenantId === 'DEMO') {
+    if (kind.includes('Admin')) removeStaffAdmin(personId);
+    else removeMemberById(personId);
+    renderSuperAdminConsole();
+    return;
+  }
+  const sb = getSupabaseClient();
+  if (sb && superAdminKeyHash) {
+    if (kind.includes('Admin')) {
+      await sb.rpc('saas_admin_remove_staff', { p_key_hash: superAdminKeyHash, p_tenant_id: tenantId, p_user_id: personId });
+    } else {
+      await sb.rpc('saas_admin_remove_member', { p_key_hash: superAdminKeyHash, p_tenant_id: tenantId, p_member_id: personId });
+    }
+  } else {
+    const ws = loadLocalWorkspace(tenantId);
+    if (ws) {
+      if (kind.includes('Admin')) {
+        ws.users = (ws.users || []).filter(u => u.id !== personId || u.role === 'owner');
+      } else {
+        ws.members = (ws.members || []).filter(m => m.id !== personId);
+        ws.seats = (ws.seats || []).map(s => s.memberId === personId ? { ...s, status: 'available', memberId: null } : s);
+      }
+      saveLocalWorkspace(tenantId, ws);
+    }
+  }
+  if (activeCloudSession?.tenantId === tenantId) {
+    if (kind.includes('Admin')) removeStaffAdmin(personId);
+    else removeMemberById(personId);
+  }
+  showToast(`Removed ${personName} permanently.`);
+  await refreshSuperAdminData();
+}
+
+function openCloudSetupModal() {
+  if (superAdminKeyHash) {
+    setSuperAdminTab('cloud');
+    openSuperAdminConsoleModal();
+    return;
+  }
+  const cfg = getCloudConfig();
+  openModal('Live Cloud Sync (Supabase)', `<form onsubmit="submitCloudConfig(event)" class="space-y-3 text-xs">
+    <p class="text-[var(--muted-foreground)]">Connect Supabase so Sign Up, Sign In, Students, Seats, and Admin removals sync live across all mobiles &amp; computers.</p>
+    <div><label class="block font-medium mb-1">Supabase Project URL</label><input id="sa-sb-url" required value="${esc(cfg?.url || '')}" placeholder="https://xyzcompany.supabase.co" class="w-full rounded-xl border border-[var(--border)] bg-[var(--background)] px-3 py-2"/></div>
+    <div><label class="block font-medium mb-1">Supabase Anon Public Key</label><input id="sa-sb-key" required value="${esc(cfg?.anonKey || '')}" placeholder="eyJhbGciOi..." class="w-full rounded-xl border border-[var(--border)] bg-[var(--background)] px-3 py-2"/></div>
+    <p class="text-[11px] text-[var(--muted-foreground)]">Run <code>supabase/migrations/003_live_cloud_sync.sql</code> in Supabase SQL Editor first.</p>
+    <button type="submit" class="w-full py-2.5 rounded-xl font-semibold" style="background:#2563EB;color:#FFFFFF;">Save &amp; Connect Cloud</button>
+  </form>`);
+}
+
+async function submitCloudConfig(e) {
+  e.preventDefault();
+  const url = document.getElementById('sa-sb-url').value.trim();
+  const key = document.getElementById('sa-sb-key').value.trim();
+  saveCloudConfig(url, key);
+  const sb = getSupabaseClient();
+  if (!sb) return showToast('Supabase client library failed to load.', 'error');
+  try {
+    const { error } = await sb.rpc('saas_list_active_libraries');
+    if (error) return showToast(`Connected, but run 003_live_cloud_sync.sql: ${error.message}`, 'warning');
+    showToast('Live Supabase Cloud Sync verified & connected!');
+    closeModal();
+    if (!document.getElementById('super-admin-modal')?.classList.contains('hidden')) {
+      await refreshSuperAdminData();
+    }
+  } catch (err) {
+    showToast(err.message || 'Could not reach Supabase URL.', 'error');
+  }
+}
+
+function disconnectCloud() {
+  saveCloudConfig('', '');
+  showToast('Disconnected Supabase Cloud. Using local browser storage.', 'info');
+  renderSuperAdminConsole();
+}
+
+async function submitAdminSecurityUpdate(e) {
+  e.preventDefault();
+  const newId = document.getElementById('sa-new-id').value.trim().toLowerCase();
+  const newPass = document.getElementById('sa-new-pass').value;
+  const newHash = await sha256Safe(newPass);
+  const sb = getSupabaseClient();
+  if (sb && superAdminKeyHash) {
+    const { data } = await sb.rpc('saas_admin_rotate_key', { p_key_hash: superAdminKeyHash, p_new_login_id: newId, p_new_key_hash: newHash });
+    if (!data?.ok) return showToast(data?.error || 'Could not update credentials.', 'error');
+  } else {
+    saveLocalAdminCfg({ loginId: newId, keyHash: newHash });
+  }
+  superAdminKeyHash = newHash;
+  document.getElementById('sa-new-pass').value = '';
+  showToast(`Updated Super Admin login to "${newId}".`);
+}
+
+function copyTextField(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.select();
+  try { navigator.clipboard.writeText(el.value); showToast('Copied mobile quick-connect link!'); } catch (_) { showToast('Link selected — copy manually.', 'info'); }
+}
+
+async function bootAuthAndCloud() {
+  try {
+    // 1. Auto-configure Supabase if opened via a One-Tap Mobile Connect Link (?sb_url=...&sb_key=...)
+    if (typeof window.location !== 'undefined' && window.location.search) {
+      const params = new URLSearchParams(window.location.search);
+      const u = params.get('sb_url'), k = params.get('sb_key');
+      if (u && k) {
+        saveCloudConfig(u, k);
+        if (window.history?.replaceState) {
+          window.history.replaceState({}, document.title, window.location.pathname);
+        }
+        showToast('Connected to Live Cloud Sync automatically!');
+      }
+    }
+    authLang = safeStoreGet(typeof localStorage !== 'undefined' ? localStorage : null, LOCAL_LANG_KEY, 'en') || 'en';
+    syncCloudIndicators();
+
+    // 2. Restore saved session if present; otherwise show Unified Sign In / Login gate
+    const rawSess = safeStoreGet(typeof localStorage !== 'undefined' ? localStorage : null, LOCAL_SESSION_KEY)
+      || safeStoreGet(typeof sessionStorage !== 'undefined' ? sessionStorage : null, LOCAL_SESSION_KEY);
+    if (rawSess) {
+      const sess = JSON.parse(rawSess);
+      const sb = getSupabaseClient();
+      if (sess.role === 'owner' && sess.tenantId && sess.authHash) {
+        if (sb) {
+          const { data } = await sb.rpc('saas_login_owner', { p_login_id: sess.loginId, p_password_hash: sess.authHash });
+          if (data?.ok && data.account.status === 'active') {
+            return enterDashboardWorkspace(sess, data.workspace);
+          }
+        } else {
+          const acc = loadLocalRegistry().find(u => u.tenantId === sess.tenantId && u.status === 'active');
+          if (acc) return enterDashboardWorkspace(sess, loadLocalWorkspace(acc.tenantId) || buildTenantWorkspace(acc));
+        }
+      } else if (sess.role === 'staff_admin' && sess.tenantId && sess.loginId && sess.staffPassHash) {
+        if (sb) {
+          const { data } = await sb.rpc('saas_login_staff', { p_login_id: sess.loginId, p_pass_plain_or_hash: sess.staffPassHash });
+          if (data?.ok) return enterDashboardWorkspace(sess, data.workspace);
+        } else {
+          const acc = loadLocalRegistry().find(u => u.tenantId === sess.tenantId && u.status === 'active');
+          const ws = acc ? loadLocalWorkspace(acc.tenantId) : null;
+          if (acc && ws) return enterDashboardWorkspace(sess, ws);
+        }
+      } else if (sess.role === 'student' && sess.tenantId && sess.phoneDigits) {
+        if (sb) {
+          const { data } = await sb.rpc('saas_login_student', { p_tenant_id: sess.tenantId, p_phone_digits: sess.phoneDigits });
+          if (data?.ok) return enterStudentPortalScreen(sess, data.account, data.member, data.workspace);
+        } else {
+          const acc = loadLocalRegistry().find(u => u.tenantId === sess.tenantId && u.status === 'active');
+          const ws = acc ? loadLocalWorkspace(acc.tenantId) : null;
+          const mem = (ws?.members || []).find(m => (m.phone || '').replace(/\D/g, '').slice(-10) === sess.phoneDigits);
+          if (acc && mem) return enterStudentPortalScreen(sess, acc, mem, ws);
+        }
+      }
+    }
+    showAuthGateScreen();
+  } catch (_) {
+    showAuthGateScreen();
+  }
+}
+
+// Initial render (preserves instant render & Node VM test verification)
 render();
+
+// Browser-only boot: activate Unified Auth Gate & Live Cloud Sync
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  window.addEventListener('DOMContentLoaded', bootAuthAndCloud);
+  window.addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && e.shiftKey && String(e.key || '').toLowerCase() === 'a') {
+      e.preventDefault();
+      openSuperAdminPrompt();
+    }
+  });
+}
 </script>
 </body>
 </html>
