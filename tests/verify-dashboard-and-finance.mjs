@@ -127,7 +127,36 @@ assert.equal(rbacCheck.canFin, false, 'Priya Admin should start with view_financ
 assert.equal(rbacCheck.canRev, false, 'Priya Admin should start with reverse = false');
 assert.equal(rbacCheck.canSeats, true, 'Priya Admin should have manage_seats = true');
 
-console.log('✅ All 5 LibraryOS verification suites passed:', {
+// 6. Test Member Removal frees seat & Staff Admin Removal removes admin
+const removalCheck = vm.runInContext(`
+  (() => {
+    switchUser('USR-OWN');
+    const seatedMember = state.members.find(m => m.seatId);
+    const seatId = seatedMember.seatId;
+    const beforeMemCount = state.members.length;
+    removeMemberById(seatedMember.id);
+    const afterMemCount = state.members.length;
+    const freedSeat = state.seats.find(s => s.id === seatId);
+
+    const beforeAdminCount = state.users.length;
+    removeStaffAdmin('USR-ADM-2');
+    const afterAdminCount = state.users.length;
+    return {
+      memRemoved: beforeMemCount - afterMemCount,
+      seatStatusAfter: freedSeat.status,
+      seatMemberAfter: freedSeat.memberId,
+      adminRemoved: beforeAdminCount - afterAdminCount,
+      hasUnifiedAuth: typeof handleUnifiedSignIn === 'function' && typeof renderSuperAdminConsole === 'function',
+    };
+  })()
+`, sandbox);
+assert.equal(removalCheck.memRemoved, 1, 'removeMemberById must remove the member');
+assert.equal(removalCheck.seatStatusAfter, 'available', 'Removing a seated member must free their seat');
+assert.equal(removalCheck.seatMemberAfter, null, 'Freed seat memberId must be null');
+assert.equal(removalCheck.adminRemoved, 1, 'removeStaffAdmin must remove the staff admin');
+assert.equal(removalCheck.hasUnifiedAuth, true, 'Unified Sign In and Mobile Super Admin Console functions must exist');
+
+console.log('✅ All 6 LibraryOS verification suites passed:', {
   renderedPages: pages.length,
   decRevenueINR: finCheck.revenue,
   decExpensesINR: finCheck.expenses,
@@ -135,4 +164,6 @@ console.log('✅ All 5 LibraryOS verification suites passed:', {
   refundIsolatedINR: finCheck.refundedTotal,
   dynamicUpdateCheck: dynamicCheck,
   rbacCheck,
+  removalCheck,
 });
+
